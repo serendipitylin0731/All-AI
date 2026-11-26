@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 )
@@ -215,6 +217,14 @@ func (s *Server) ensureBrowser(site Website) error {
 	}
 	browserPath := os.Getenv("ALLAI_BROWSER_BIN")
 	if browserPath == "" {
+		for _, name := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge", "chrome"} {
+			if installed, err := exec.LookPath(name); err == nil {
+				browserPath = installed
+				break
+			}
+		}
+	}
+	if browserPath == "" {
 		home, _ := os.UserHomeDir()
 		matches, _ := filepath.Glob(filepath.Join(home, ".cache", "ms-playwright", "chromium-*", "chrome-linux64", "chrome"))
 		if len(matches) > 0 {
@@ -273,6 +283,24 @@ func setBrowserValue(ctx context.Context, selector, value string, allowPassword 
 		return errors.New(result)
 	}
 	return nil
+}
+
+func submitBrowserLogin(ctx context.Context, selector string) error {
+	// Subscribe before clicking so a fast redirect cannot be missed. Same-page
+	// login forms may not navigate; give them a bounded settling window instead.
+	waitCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	clicked := false
+	trigger := chromedp.Func(func(cctx context.Context, target *chromedp.Target) error {
+		_, err := chromedp.Click(chromedp.CSS(selector))(cctx, target)
+		clicked = err == nil
+		return err
+	})
+	_, err := chromedp.Run(waitCtx, chromedp.WaitEvent(page.LoadEventFired, nil, trigger))
+	if clicked && errors.Is(waitCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
+		return nil
+	}
+	return err
 }
 func (s *Server) browserAction(ctx context.Context, in browserInput, manual bool) (any, error) {
 	b := &s.browser
@@ -414,7 +442,7 @@ func (s *Server) browserAction(ctx context.Context, in browserInput, manual bool
 			if e = setBrowserValue(actionCtx, password, creds.Password, true); e != nil {
 				return nil, errors.New("密码输入失败，请检查登录选择器")
 			}
-			if e = chromedp.Do(actionCtx, chromedp.Click(chromedp.CSS(submit))); e != nil {
+			if e = submitBrowserLogin(actionCtx, submit); e != nil {
 				return nil, errors.New("登录提交失败，可在操作浏览器中手动继续")
 			}
 		default:

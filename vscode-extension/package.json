@@ -2,7 +2,7 @@
   "name": "allai-workbench",
   "displayName": "AllAI Workbench",
   "description": "连接 AllAI 的 GPT 会话、API 与网站工具、额度和远程终端。",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "allai-local",
   "license": "MIT",
   "engines": {

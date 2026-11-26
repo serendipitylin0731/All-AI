@@ -29,12 +29,18 @@ func TestWebsiteLoginOperationAndSessionPersistence(t *testing.T) {
 	t.Setenv("ALLAI_BROWSER_HEADLESS", "1")
 	saved := ""
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/ajax" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			fmt.Fprint(w, `<form onsubmit="event.preventDefault();setTimeout(()=>document.body.innerHTML='<h1>AJAX已登录</h1>',200)"><label>账号<input name="username"></label><label>密码<input name="password" type="password"></label><button type="submit">登录</button></form>`)
+			return
+		}
 		if r.URL.Path == "/login" && r.Method == "POST" {
 			_ = r.ParseForm()
 			if r.FormValue("username") != "local-user" || r.FormValue("password") != "local-password" {
 				http.Error(w, "invalid login", 401)
 				return
 			}
+			time.Sleep(150 * time.Millisecond)
 			http.SetCookie(w, &http.Cookie{Name: "session", Value: "test-session", Path: "/", HttpOnly: true, MaxAge: 86400})
 			http.Redirect(w, r, "/app", http.StatusSeeOther)
 			return
@@ -94,8 +100,11 @@ func TestWebsiteLoginOperationAndSessionPersistence(t *testing.T) {
 	if _, e = s.browserAction(ctx, browserInput{Site: id, Action: "fill", Ref: find(snap, "密码"), Text: "should-not-enter"}, false); e == nil {
 		t.Fatal("generic password fill accepted")
 	}
-	if _, e = s.browserAction(ctx, browserInput{Site: id, Action: "login"}, false); e != nil {
+	if result, e = s.browserAction(ctx, browserInput{Site: id, Action: "login"}, false); e != nil {
 		t.Fatal(e)
+	}
+	if !strings.Contains(fmt.Sprint(result), "已登录") {
+		t.Fatal("login returned its snapshot before the redirect completed", result)
 	}
 	for i := 0; i < 30; i++ {
 		result, e = s.browserAction(ctx, browserInput{Site: id, Action: "snapshot"}, false)
@@ -137,5 +146,12 @@ func TestWebsiteLoginOperationAndSessionPersistence(t *testing.T) {
 	}
 	if _, e = s.browserAction(ctx, browserInput{Site: id, Action: "navigate", URL: "https://unconfigured.example"}, false); e == nil {
 		t.Fatal("unconfigured origin accepted")
+	}
+	if _, e = s.browserAction(ctx, browserInput{Site: id, Action: "navigate", URL: site.URL + "/ajax"}, false); e != nil {
+		t.Fatal(e)
+	}
+	result, e = s.browserAction(ctx, browserInput{Site: id, Action: "login"}, false)
+	if e != nil || !strings.Contains(fmt.Sprint(result), "AJAX已登录") {
+		t.Fatal("same-page login must return the updated page without requiring navigation", result, e)
 	}
 }

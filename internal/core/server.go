@@ -24,7 +24,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-const Version = "0.1.2"
+const Version = "0.1.3"
 
 type Options struct {
 	DataDir        string

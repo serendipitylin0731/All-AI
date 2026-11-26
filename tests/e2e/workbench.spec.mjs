@@ -46,11 +46,14 @@ test.beforeAll(async () => {
           res.end("login failed");
           return;
         }
-        res.writeHead(303, {
-          "Set-Cookie": "test_session=ok; Path=/; HttpOnly; Max-Age=86400",
-          Location: "/account",
-        });
-        res.end();
+        // Reproduce a real network response, so a click cannot race its preview.
+        setTimeout(() => {
+          res.writeHead(303, {
+            "Set-Cookie": "test_session=ok; Path=/; HttpOnly; Max-Age=86400",
+            Location: "/account",
+          });
+          res.end();
+        }, 500);
       });
       return;
     }
