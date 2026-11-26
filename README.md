@@ -79,6 +79,8 @@ GPT 可通过 `allai_browser_sites` 和 `allai_browser` 打开网站、读取页
 
 浏览器由 **AllAI 主机**按需启动，需要 Chrome / Edge / Chromium。可通过 `ALLAI_BROWSER_BIN` 指定可执行文件；Linux / WSL 默认使用可见窗口，需要桌面 / WSLg。无桌面部署可设置 `ALLAI_BROWSER_HEADLESS=1`，通过工作台截图预览；需要人工验证码时使用可见浏览器。
 
+Ubuntu 如果限制下载版 Chromium 的沙箱，可将 `ALLAI_BROWSER_BIN` 指向系统安装的 `/usr/bin/google-chrome`。自动测试使用系统 Chrome 运行网站操作浏览器。
+
 同一时刻只保留一个操作浏览器，切换网站会释放之前的浏览器。连续 5 分钟没有工具调用后关闭浏览器，保留登录资料。资料位于数据目录 `browser/<网站ID>/`；配置中的“清除账号密码”只清除凭据；“删除网站及登录状态”同时删除这个网站的本地浏览器资料。
 
 这四个工具通过 Codex 原生动态工具协议接入 AllAI 新建的会话，随该会话持久化。导入的旧 Codex 会话没有这些动态工具；需要工具库时新建 GPT 会话。现有原生 MCP / Skills 仍按设备配置使用。网站操作在 WSL 本地测试站点和真实 GPT 工具链验证，具体外部网站的登录与反自动化限制需按站点适配。

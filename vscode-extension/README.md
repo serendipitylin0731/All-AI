@@ -12,7 +12,7 @@
 
 AllAI 新会话自动接入主机的 API 和浏览器工具；调用结果返回给 GPT，密钥由主机附加。网站账号与密码在工作台本地配置。复杂登录验证需要在主机操作浏览器完成。
 
-连接密钥存于 VS Code SecretStorage，按地址隔离。扩展不启动第二套后端，无固定轮询；面板隐藏时断开事件流。0.1.0 扩展以纯文本显示回复。
+连接密钥存于 VS Code SecretStorage，按地址隔离。扩展不启动第二套后端，无固定轮询；面板隐藏时断开事件流。扩展以纯文本显示回复。
 
 开发：`npm ci && npm run check && npm test && npm run package`。
-安装：`code --install-extension ../dist/allai-workbench-0.1.0.vsix`。
+安装：从 [Releases](https://github.com/serendipitylin0731/All-AI/releases) 下载对应版本的 VSIX，在 VS Code 扩展菜单选择「从 VSIX 安装」。
