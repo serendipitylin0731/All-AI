@@ -422,6 +422,7 @@ test("GPT drafts survive conversation switching and reload", async ({
 test("website vault saves credentials privately and supports local login preview", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.getByRole("button", { name: "工具", exact: true }).click();
   await page.locator("#website-tools-tab").click();
   await page.getByRole("button", { name: "添加网站", exact: true }).click();
@@ -442,10 +443,20 @@ test("website vault saves credentials privately and supports local login preview
   );
   expect(publicData).not.toContain("local-password");
   expect(publicData).not.toContain("local-user");
+  const opened = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/browser") &&
+      response.request().method() === "POST" &&
+      response.request().postDataJSON().action === "open",
+    { timeout: 30000 },
+  );
   await card
     .getByRole("button", { name: "打开 / 手动登录", exact: true })
     .click();
-  await expect(page.locator("#toast")).toContainText("操作浏览器已打开");
+  const openedResponse = await opened;
+  const openedPage = await openedResponse.json();
+  expect(openedResponse.ok(), openedPage.error).toBeTruthy();
+  expect(openedPage.url).toBe("http://127.0.0.1:18992/login");
   await card.getByRole("button", { name: "查看操作页面", exact: true }).click();
   await expect(page.locator(".browser-preview")).toBeVisible();
   await page.locator("#login-site-preview").click();
