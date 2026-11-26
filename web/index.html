@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#212121" />
+    <meta name="color-scheme" content="dark light" />
+    <title>AllAI · 工作台</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/vendor/xterm.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/vendor/purify.js"></script>
+    <script defer src="/vendor/marked.js"></script>
+    <script defer src="/vendor/xterm.js"></script>
+    <script defer src="/vendor/addon-fit.js"></script>
+    <script defer src="/models.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div id="login" class="login-screen" hidden>
+      <form id="login-form" class="login-card">
+        <h1>连接 AllAI</h1>
+        <p class="muted">输入主机启动时显示的连接密钥。</p>
+        <label
+          >连接密钥<input
+            id="login-token"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="粘贴连接密钥" /></label
+        ><button class="primary" type="submit">连接</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </div>
+    <div id="app" class="shell" hidden>
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-title">
+          <button id="brand-home" class="app-name">AllAI</button
+          ><button
+            id="sidebar-close"
+            class="icon-button mobile-only"
+            aria-label="关闭侧栏"
+          >
+            ×
+          </button>
+        </div>
+        <button id="new-chat" class="new-chat">
+          <i data-icon="edit"></i><span>新建对话</span><kbd>Ctrl K</kbd>
+        </button>
+        <div class="search-box">
+          <i data-icon="search"></i
+          ><input
+            id="search"
+            placeholder="搜索会话…"
+            aria-label="搜索会话"
+          /><kbd>/</kbd>
+        </div>
+        <details class="project-selector">
+          <summary>项目与设备</summary>
+          <div class="section-label">
+            已登记设备
+            <button
+              id="add-device-small"
+              class="icon-button"
+              aria-label="添加设备"
+            >
+              +
+            </button>
+          </div>
+          <div id="device-tree" class="device-tree"></div>
+        </details>
+        <div class="section-label sessions-label">
+          会话 <span id="session-count">0</span
+          ><button
+            id="refresh-sessions"
+            class="icon-button"
+            title="刷新会话"
+            aria-label="刷新会话"
+          >
+            <i data-icon="refresh"></i>
+          </button>
+        </div>
+        <div class="session-filters">
+          <button id="filter-all" class="active">最近</button
+          ><button id="filter-archived">已归档</button
+          ><button id="load-codex">导入 Codex 历史</button>
+        </div>
+        <div id="session-list" class="session-list"></div>
+        <nav class="sidebar-actions">
+          <button data-nav="providers" aria-label="工具">
+            <i data-icon="layers"></i>工具</button
+          ><button data-nav="devices" aria-label="设备管理">
+            <i data-icon="monitor"></i>设备管理</button
+          ><button data-nav="usage" aria-label="额度与用量">
+            <i data-icon="chart"></i>额度</button
+          ><button data-nav="settings" aria-label="设置">
+            <i data-icon="settings"></i>设置
+          </button>
+        </nav>
+        <div class="sidebar-footer">
+          <span class="status-dot"></span
+          ><span id="connection-label">已连接</span
+          ><button
+            id="theme-toggle"
+            class="icon-button"
+            title="切换主题"
+            aria-label="切换主题"
+          >
+            <i data-icon="sun"></i>
+          </button>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumb">
+            <button
+              id="menu-toggle"
+              class="icon-button mobile-only"
+              aria-label="打开侧栏"
+            >
+              <i data-icon="menu"></i></button
+            ><span id="page-title">AllAI</span
+            ><span id="page-subtitle" hidden></span>
+          </div>
+          <div class="topbar-right">
+            <button
+              id="terminal-toggle"
+              class="icon-button"
+              title="终端"
+              aria-label="打开终端"
+            >
+              <i data-icon="terminal"></i>
+            </button>
+          </div>
+        </header>
+        <div id="workspace-view" class="view">
+          <section id="welcome" class="welcome">
+            <div class="home-center">
+              <h1>有什么可以帮忙的？</h1>
+              <form id="home-composer" class="composer">
+                <textarea
+                  id="home-prompt"
+                  rows="2"
+                  placeholder="发送消息"
+                  aria-label="新对话消息"
+                ></textarea>
+                <div class="composer-bottom">
+                  <div class="home-model-controls">
+                    <select id="home-provider" aria-label="GPT" hidden>
+                      <option value="codex">Codex / GPT</option></select
+                    ><select id="home-version" aria-label="模型版本">
+                      <option value="">默认版本</option></select
+                    ><select
+                      id="home-effort"
+                      aria-label="新对话思考强度"
+                      title="思考强度"
+                    >
+                      <option value="">思考强度 · 默认</option></select
+                    ><input
+                      id="home-model"
+                      placeholder="版本 ID"
+                      aria-label="手动模型版本"
+                      hidden
+                    /><button
+                      id="home-options"
+                      type="button"
+                      class="icon-button"
+                      title="会话选项"
+                      aria-label="会话选项"
+                    >
+                      <i data-icon="settings"></i>
+                    </button>
+                  </div>
+                  <button
+                    id="home-send"
+                    class="send-button"
+                    type="submit"
+                    aria-label="开始对话"
+                  >
+                    ↑
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+          <section id="conversation" class="conversation" hidden>
+            <div class="conversation-bar">
+              <div>
+                <h2 id="chat-title">新会话</h2>
+                <span id="chat-meta" class="muted small-text"></span>
+              </div>
+              <div class="conversation-actions">
+                <button
+                  id="chat-rename"
+                  class="icon-button"
+                  title="重命名"
+                  aria-label="重命名"
+                >
+                  <i data-icon="edit"></i></button
+                ><button
+                  id="chat-fork"
+                  class="icon-button"
+                  title="分叉 / 侧聊"
+                  aria-label="分叉会话"
+                >
+                  <i data-icon="branch"></i></button
+                ><button
+                  id="chat-archive"
+                  class="icon-button"
+                  title="归档"
+                  aria-label="归档会话"
+                >
+                  <i data-icon="archive"></i></button
+                ><button
+                  id="chat-tools"
+                  class="icon-button"
+                  title="Codex 工具"
+                  aria-label="Codex 工具"
+                >
+                  <i data-icon="settings"></i>
+                </button>
+              </div>
+            </div>
+            <div id="approvals" class="approvals"></div>
+            <div id="messages" class="messages" aria-live="polite"></div>
+            <div class="composer-wrap">
+              <div id="goal-bar" class="goal-bar" hidden></div>
+              <div id="turn-state" class="turn-state"></div>
+              <form id="composer" class="composer">
+                <textarea
+                  id="prompt"
+                  rows="2"
+                  placeholder="发送消息"
+                  aria-label="消息"
+                ></textarea>
+                <div class="composer-bottom">
+                  <div>
+                    <select
+                      id="composer-model"
+                      class="model-tag model-version-select"
+                      title="模型版本"
+                      aria-label="会话模型版本"
+                    ></select
+                    ><input
+                      id="composer-custom-model"
+                      class="inline-model-id"
+                      placeholder="版本 ID"
+                      aria-label="会话自定义版本 ID"
+                      hidden
+                    /><select
+                      id="effort"
+                      aria-label="思考强度"
+                      title="思考强度"
+                    >
+                      <option value="">思考强度 · 默认</option></select
+                    ><button
+                      id="speed-control"
+                      class="option-button"
+                      type="button"
+                      aria-label="速度档位"
+                      hidden
+                    >
+                      Fast</button
+                    ><label id="ultra-control" class="ultra-control" hidden
+                      ><input id="ultra-toggle" type="checkbox" />Ultra</label
+                    ><button
+                      id="session-options"
+                      type="button"
+                      class="icon-button"
+                      aria-label="会话设置"
+                      title="会话设置"
+                    >
+                      <i data-icon="settings"></i></button
+                    ><button
+                      id="attach-file"
+                      type="button"
+                      class="icon-button"
+                      title="附加本机文件路径"
+                      aria-label="附加文件"
+                    >
+                      <i data-icon="paperclip"></i>
+                    </button>
+                  </div>
+                  <div>
+                    <button
+                      id="stop-generation"
+                      type="button"
+                      class="stop-button"
+                      hidden
+                    >
+                      ■ 停止</button
+                    ><button
+                      id="send"
+                      type="submit"
+                      class="send-button"
+                      aria-label="发送消息"
+                    >
+                      ↑
+                    </button>
+                  </div>
+                </div>
+              </form>
+              <p class="composer-hint">
+                Enter 发送 · Shift + Enter 换行 <span id="token-usage"></span>
+              </p>
+            </div>
+          </section>
+        </div>
+        <div id="providers-view" class="view content-view" hidden>
+          <div class="page-heading">
+            <div><h1>工具</h1></div>
+            <button id="add-provider" class="primary">
+              <i data-icon="plus"></i> 添加 API
+            </button>
+          </div>
+          <div class="tool-tabs">
+            <button id="api-tools-tab" class="secondary active" type="button">
+              API</button
+            ><button id="website-tools-tab" class="secondary" type="button">
+              网站
+            </button>
+          </div>
+          <div id="api-tools-panel">
+            <div id="provider-cards" class="provider-cards"></div>
+          </div>
+          <div id="website-tools-panel" hidden>
+            <div class="card-actions">
+              <button id="add-website" class="secondary">添加网站</button
+              ><button id="close-browser" class="text-button">
+                关闭操作浏览器
+              </button>
+            </div>
+            <div id="website-cards" class="provider-cards"></div>
+          </div>
+          <div class="notice">
+            <i data-icon="info"></i>
+            <p>
+              保存接口用途和参数后，GPT 可以按需调用。认证信息在主机上加密存储。
+            </p>
+          </div>
+        </div>
+        <div id="devices-view" class="view content-view" hidden>
+          <div class="page-heading">
+            <div><h1>设备管理</h1></div>
+            <button id="add-device" class="primary">
+              <i data-icon="plus"></i> 添加设备
+            </button>
+          </div>
+          <div id="device-cards" class="device-cards"></div>
+          <div class="notice">
+            <i data-icon="info"></i>
+            <p>
+              远程连接使用系统 SSH 配置和密钥。共享 Codex daemon
+              可在关闭界面后继续运行任务。
+            </p>
+          </div>
+        </div>
+        <div id="usage-view" class="view content-view" hidden>
+          <div class="page-heading">
+            <div><h1>额度与用量</h1></div>
+            <button id="refresh-usage" class="primary">
+              <i data-icon="refresh"></i> 刷新额度
+            </button>
+          </div>
+          <div id="usage-cards" class="usage-cards"></div>
+        </div>
+        <div id="settings-view" class="view content-view" hidden>
+          <div class="page-heading">
+            <div><h1>工作台设置</h1></div>
+          </div>
+          <div class="settings-grid">
+            <section class="panel">
+              <h3>更新检查</h3>
+              <form id="settings-form">
+                <label class="switch-row"
+                  >自动检查（每 12 小时）<input
+                    type="checkbox"
+                    id="auto-check" /></label
+                ><label class="switch-row"
+                  >检查 Codex CLI 版本<input
+                    type="checkbox"
+                    id="codex-check" /></label
+                ><label
+                  >AllAI 更新清单 URL<input
+                    id="update-url"
+                    type="url"
+                    placeholder="https://your-server/releases/latest.json"
+                /></label>
+                <p class="muted small-text">
+                  支持 JSON 更新清单和 GitHub
+                  releases/latest。检查不会自动替换程序或中断任务。
+                </p>
+                <button class="primary" type="submit">保存设置</button>
+                <button id="check-updates" class="secondary" type="button">
+                  立即检查
+                </button>
+              </form>
+              <div id="update-results"></div>
+            </section>
+            <section class="panel">
+              <h3>运行状态</h3>
+              <div id="runtime-stats"></div>
+              <h3>连接其他设备</h3>
+              <p class="muted">
+                手机与其他电脑打开主机地址，用启动时的连接密钥登录。主机需要监听可访问的网卡；安装为手机应用需要
+                HTTPS。
+              </p>
+              <button id="install-app" class="secondary" hidden>安装应用</button
+              ><button id="logout" class="secondary">退出此设备</button>
+            </section>
+          </div>
+        </div>
+        <section id="bottom-panel" class="bottom-panel" hidden>
+          <header>
+            <div class="panel-tabs">
+              <button id="terminal-tab" class="active">
+                <i data-icon="terminal"></i> 终端</button
+              ><button id="files-tab"><i data-icon="folder"></i> 文件</button>
+            </div>
+            <div>
+              <select id="terminal-device" aria-label="终端设备"></select
+              ><button
+                id="terminal-new"
+                class="icon-button"
+                title="新终端"
+                aria-label="新终端"
+              >
+                +</button
+              ><button
+                id="terminal-kill"
+                class="icon-button"
+                title="关闭当前终端进程"
+                aria-label="关闭终端进程"
+              >
+                <i data-icon="trash"></i></button
+              ><button
+                id="panel-close"
+                class="icon-button"
+                aria-label="收起面板"
+              >
+                ×
+              </button>
+            </div>
+          </header>
+          <div id="terminal-tabs" class="terminal-tabs"></div>
+          <div id="terminal-container"></div>
+          <div id="file-browser" hidden>
+            <form id="file-path-form">
+              <input
+                id="file-path"
+                aria-label="目录路径"
+                placeholder="项目目录"
+              /><button class="secondary" type="submit">打开</button>
+            </form>
+            <div id="file-entries"></div>
+          </div>
+        </section>
+        <div hidden aria-hidden="true">
+          <span id="metric-devices"></span><span id="metric-providers"></span
+          ><span id="metric-chats"></span><span id="metric-memory"></span
+          ><span id="footer-status"></span><span id="footer-memory"></span
+          ><span id="today"></span><button id="home-refresh"></button
+          ><button id="quick-codex"></button>
+          <div id="recent-chats"></div>
+        </div>
+      </main>
+    </div>
+    <dialog id="modal">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button id="modal-close" class="icon-button" aria-label="关闭">
+          ×
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>

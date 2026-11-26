@@ -1,0 +1,46 @@
+{
+  "model": "gpt-6.2-sol",
+  "nativeNotifications": 2,
+  "nativeSettings": [
+    {
+      "approvalPolicy": "on-request",
+      "approvalsReviewer": "user",
+      "collaborationMode": {
+        "mode": "plan",
+        "settings": {
+          "model": "gpt-6.2-sol",
+          "reasoning_effort": "high"
+        }
+      },
+      "effort": "high",
+      "model": "gpt-6.2-sol",
+      "sandboxPolicy": {
+        "networkAccess": false,
+        "type": "readOnly"
+      },
+      "serviceTier": "priority",
+      "summary": "none"
+    },
+    {
+      "approvalPolicy": "on-request",
+      "approvalsReviewer": "user",
+      "collaborationMode": {
+        "mode": "plan",
+        "settings": {
+          "model": "gpt-6.2-sol",
+          "reasoning_effort": "ultra"
+        }
+      },
+      "effort": "ultra",
+      "model": "gpt-6.2-sol",
+      "sandboxPolicy": {
+        "networkAccess": false,
+        "type": "readOnly"
+      },
+      "serviceTier": "priority",
+      "summary": "none"
+    }
+  ],
+  "sampledTurns": 0,
+  "result": "passed"
+}

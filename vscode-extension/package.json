@@ -1,0 +1,157 @@
+{
+  "name": "allai-workbench",
+  "displayName": "AllAI Workbench",
+  "description": "连接 AllAI 的 GPT 会话、API 与网站工具、额度和远程终端。",
+  "version": "0.1.0",
+  "publisher": "allai-local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Machine Learning",
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:allai.devices",
+    "onView:allai.sessions"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "package": "npm run check && npm run build && node package.mjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "allai.connect",
+        "title": "AllAI: 连接工作台"
+      },
+      {
+        "command": "allai.openWorkbench",
+        "title": "AllAI: 打开完整工作台"
+      },
+      {
+        "command": "allai.newChat",
+        "title": "AllAI: 新建会话",
+        "icon": "$(add)"
+      },
+      {
+        "command": "allai.sendSelection",
+        "title": "AllAI: 将选中代码发送到会话"
+      },
+      {
+        "command": "allai.terminal",
+        "title": "AllAI: 打开设备终端",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "allai.quota",
+        "title": "AllAI: 查看 Codex 额度"
+      },
+      {
+        "command": "allai.codexHistory",
+        "title": "AllAI: 打开原生 Codex 历史"
+      },
+      {
+        "command": "allai.modelOptions",
+        "title": "AllAI: GPT 版本、思考强度与 Fast 选项"
+      },
+      {
+        "command": "allai.refresh",
+        "title": "AllAI: 刷新",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "allai.disconnect",
+        "title": "AllAI: 清除此服务的连接密钥"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "allai",
+          "title": "AllAI",
+          "icon": "media/allai.svg"
+        }
+      ]
+    },
+    "views": {
+      "allai": [
+        {
+          "id": "allai.devices",
+          "name": "设备与项目"
+        },
+        {
+          "id": "allai.sessions",
+          "name": "API 工具"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "allai.refresh",
+          "when": "view == allai.devices",
+          "group": "navigation"
+        },
+        {
+          "command": "allai.terminal",
+          "when": "view == allai.devices",
+          "group": "navigation"
+        },
+        {
+          "command": "allai.newChat",
+          "when": "view == allai.sessions",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "allai.sendSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@10"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AllAI",
+      "properties": {
+        "allai.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:18888",
+          "scope": "machine",
+          "description": "AllAI 服务根地址。连接密钥分别存于 VS Code SecretStorage，不写入设置文件。"
+        }
+      }
+    },
+    "viewsWelcome": [
+      {
+        "view": "allai.devices",
+        "contents": "连接运行中的 AllAI 核心。\n[连接工作台](command:allai.connect)\n[打开完整工作台](command:allai.openWorkbench)"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.95.0",
+    "@types/ws": "^8.5.13",
+    "@vscode/vsce": "^3.7.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/serendipitylin0731/All-AI.git",
+    "directory": "vscode-extension"
+  },
+  "homepage": "https://github.com/serendipitylin0731/All-AI",
+  "bugs": {
+    "url": "https://github.com/serendipitylin0731/All-AI/issues"
+  }
+}

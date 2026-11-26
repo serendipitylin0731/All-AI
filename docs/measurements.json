@@ -1,0 +1,43 @@
+{
+  "measuredAt": "2026-11-26T22:39:08.639857+08:00",
+  "platform": "WSL2 Linux amd64",
+  "binaryBytes": 10326176,
+  "idleCPUPercentOneCore": 0.0,
+  "idle": {
+    "activeAPICalls": 0,
+    "activeChats": 0,
+    "arch": "amd64",
+    "goroutines": 6,
+    "heapBytes": 1189072,
+    "os": "linux",
+    "rssBytes": 10223616,
+    "terminals": 0,
+    "uptime": 4,
+    "version": "0.1.0"
+  },
+  "oneTerminal": {
+    "activeAPICalls": 0,
+    "activeChats": 0,
+    "arch": "amd64",
+    "goroutines": 7,
+    "heapBytes": 1514256,
+    "os": "linux",
+    "rssBytes": 10223616,
+    "terminals": 1,
+    "uptime": 5,
+    "version": "0.1.0"
+  },
+  "codexConnected": {
+    "activeAPICalls": 0,
+    "activeChats": 0,
+    "arch": "amd64",
+    "goroutines": 9,
+    "heapBytes": 1719216,
+    "os": "linux",
+    "rssBytes": 10223616,
+    "terminals": 0,
+    "uptime": 5,
+    "version": "0.1.0"
+  },
+  "notes": "Core process only. Excludes browser, shells and shared Codex daemon. Short idle sample; no maximum-memory claim."
+}

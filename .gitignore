@@ -1,0 +1,17 @@
+dist/
+node_modules/
+/.allai/
+/.tools/
+/test-results/
+/playwright-report/
+*.log
+*.db
+*.key
+.env
+.env.*
+!.env.example
+*.vsix
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

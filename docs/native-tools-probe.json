@@ -1,0 +1,19 @@
+{
+  "model": "gpt-6.2-sol",
+  "sampledTurns": 1,
+  "apiToolReturned": true,
+  "savedCredentialsLogin": true,
+  "browserClickCompleted": true,
+  "assistantUsedBothResults": true,
+  "nativeTools": [
+    "allai_browser_sites",
+    "allai_api_list",
+    "allai_api_call",
+    "allai_browser",
+    "allai_browser",
+    "allai_browser",
+    "allai_browser",
+    "allai_browser"
+  ],
+  "onlyLocalTestServices": true
+}

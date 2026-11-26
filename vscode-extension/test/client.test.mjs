@@ -1,0 +1,15 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { createServer } from 'node:http';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+const dir=await mkdtemp(path.join(tmpdir(),'allai-extension-test-'));
+await build({entryPoints:['src/client.ts'],outfile:path.join(dir,'client.mjs'),platform:'node',format:'esm',target:'node20'});
+const { Client,SSEDecoder,normalizeServer }=await import(pathToFileURL(path.join(dir,'client.mjs')).href);
+test('server normalization rejects credential URLs, unsafe schemes and paths',()=>{assert.equal(normalizeServer('http://127.0.0.1:18888/'),'http://127.0.0.1:18888');for(const v of ['file:///etc/passwd','https://user:secret@example.com','https://example.com/?token=secret','https://example.com/other'])assert.throws(()=>normalizeServer(v));});
+test('SSE handles fragmented JSON, multiple records and event IDs',()=>{const d=new SSEDecoder();assert.deepEqual(d.feed('id: epoch:1\nevent: allai\ndata: {"text":"你'),[]);const result=d.feed('好"}\n\nevent: resync\ndata: {}\n\n');assert.equal(result.length,2);assert.equal(result[0].id,'epoch:1');assert.deepEqual(JSON.parse(result[0].data),{text:'你好'});assert.equal(result[1].event,'resync');});
+test('API authentication and upstream errors are handled',async()=>{const server=createServer((req,res)=>{assert.equal(req.headers.authorization,'Bearer test-key');res.setHeader('Content-Type','application/json');if(req.url==='/api/status')res.end('{"version":"0.1.0"}');else{res.statusCode=401;res.end('{"error":"bad key"}');}});await new Promise(r=>server.listen(0,'127.0.0.1',r));try{const c=new Client('http://127.0.0.1:'+server.address().port,'test-key');assert.equal((await c.request('/status')).version,'0.1.0');await assert.rejects(()=>c.request('/nope'),/bad key/);await assert.rejects(()=>c.request('//other-host'),/Invalid API path/);}finally{await new Promise(r=>server.close(r));}});
+process.on('exit',()=>{void rm(dir,{recursive:true,force:true});});
