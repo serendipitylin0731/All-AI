@@ -34,13 +34,17 @@ class ReleaseVersionTests(unittest.TestCase):
                 version.check(root)
 
     def test_release_requires_changelog_entry(self):
-        self.assertIn("GPT", version.release_notes())
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in ["VERSION", "internal/core/server.go", *version.PACKAGES]:
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, target)
+            (root / "CHANGELOG.md").write_text(
+                f"# Changelog\n\n## [{version.current(root)}] - 2026-11-26\n"
+                "current-release-marker\n\n## [0.0.0]\nold-release-marker\n"
+            )
+            self.assertEqual(version.release_notes(root), "current-release-marker")
             (root / "CHANGELOG.md").write_text("# Changelog\n")
             with self.assertRaises(ValueError):
                 version.release_notes(root)
